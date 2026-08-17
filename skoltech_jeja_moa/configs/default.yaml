@@ -1,0 +1,61 @@
+# Skoltech JEPA-MoA Configuration
+# Central hub for hyperparameters and paths
+
+data:
+  raw_dir: "./data_raw"          # Path to original SKAB .csv files
+  processed_dir: "./data_processed"
+  sequence_length: 100           # T: Time steps per window
+  stride: 10                     # Sliding window stride
+  train_split: 0.6               # File-level split ratios
+  val_split: 0.2
+  test_split: 0.2
+  batch_size: 64
+  num_workers: 4
+
+model:
+  # CHARM-JEPA Encoder
+  encoder:
+    input_dim: 12                # C: Number of sensor channels (adjust per SKAB subset)
+    latent_dim: 256              # D: Latent space dimension
+    hidden_dim: 512
+    num_layers: 3
+    dropout: 0.1
+    ema_decay: 0.99              # Tau: EMA target decay
+    mask_ratio: 0.4              # Block masking ratio
+  
+  # Mixture of Agents
+  moa:
+    num_experts: 4               # Number of specialist heads
+    expert_type: "lstm"          # lstm, gru, mlp
+    expert_hidden: 128
+    top_k: 2                     # Sparse selection count
+  
+  # Router
+  router:
+    memory_dim: 128
+    uncertainty_scale: 0.1       # Epistemic noise injection
+  
+  # Hard Example Mining
+  hem:
+    percentile: 90               # Top p% hardest examples
+    min_batch_size: 16           # Minimum samples to backprop
+
+training:
+  max_epochs_encoder: 50
+  max_epochs_experts: 30
+  max_epochs_router: 20
+  learning_rate: 1e-3
+  weight_decay: 1e-5
+  patience: 10                   # Early stopping patience
+  gradient_clip: 1.0
+
+evaluation:
+  thresholds:
+    f1_optimal: true             # Calibrate threshold on Val set
+    nab_alpha: 0.5               # NAB scoring weights
+
+device:
+  accelerator: "auto"            # cuda, mps, cpu
+  precision: "32-true"
+
+seed: 42
