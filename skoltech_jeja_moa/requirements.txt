@@ -1,0 +1,33 @@
+# SKAB JEPA-MoA Requirements
+# Install with: pip install -r requirements.txt
+
+# Core Deep Learning
+torch>=2.0.0
+torchaudio>=2.0.0
+torchvision>=0.15.0
+
+# PyTorch Lightning (optional, for advanced training)
+pytorch-lightning>=2.0.0
+
+# Data Processing
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Configuration
+pyyaml>=6.0
+hydra-core>=1.3.0
+omegaconf>=2.3.0
+
+# Progress Bars & Utilities
+tqdm>=4.65.0
+
+# Optional: TensorBoard logging
+tensorboard>=2.14.0
+
+# Optional: Weights & Biases for experiment tracking
+# wandb>=0.15.0
