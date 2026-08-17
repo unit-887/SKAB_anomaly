@@ -1,0 +1,78 @@
+# Data Configuration for SKAB Anomaly Detection
+# ================================================
+
+# Dataset paths
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  manifests_dir: "data/manifests"
+  
+  # SKAB dataset structure
+  subdirs:
+    - "anomaly-free"
+    - "valve1"
+    - "valve2"
+    - "other"
+  
+  # Column alias mapping for compatibility
+  column_aliases:
+    RateRMS: "VolumeFlowRateRMS"
+  
+  # Sensor channels (8 total)
+  sensor_channels:
+    - "Accelerometer1RMS"
+    - "Accelerometer2RMS"
+    - "Current"
+    - "Pressure"
+    - "Temperature"
+    - "Thermocouple"
+    - "Voltage"
+    - "VolumeFlowRateRMS"
+  
+  # Label columns
+  label_columns:
+    anomaly: "anomaly"
+    changepoint: "changepoint"
+  
+  # Normal data fraction for MAD computation
+  normal_fraction: 0.5
+  
+  # File-level split ratios
+  splits:
+    train: 0.6
+    val: 0.2
+    test: 0.2
+  
+  # Ensure anomaly-free files are in training
+  force_anomaly_free_in_train: true
+
+# Sliding window parameters
+windowing:
+  window_size: 64      # T = 64 timesteps
+  stride: 1            # S = 1 (maximum resolution)
+  use_point_labels: true  # Use label at last timestep
+  
+# Preprocessing
+preprocessing:
+  # Per-file MAD normalization (NOT global z-score)
+  method: "mad"
+  epsilon: 1.0e-8      # For numerical stability
+  
+# Data validation
+validation:
+  required_columns:
+    - "datetime"
+    - "Accelerometer1RMS"
+    - "Accelerometer2RMS"
+    - "Current"
+    - "Pressure"
+    - "Temperature"
+    - "Thermocouple"
+    - "Voltage"
+    - "VolumeFlowRateRMS"
+  
+  min_timesteps: 100   # Minimum timesteps per file
+  check_monotonic_time: true
+
+# Random seed for reproducibility
+seed: 42

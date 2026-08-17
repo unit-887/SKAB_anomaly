@@ -1,0 +1,177 @@
+# Training Configuration for 4-Phase Pipeline
+# ============================================
+
+training:
+  # Global settings
+  seed: 42
+  device: "auto"  # auto, cuda, cpu
+  dtype: "float32"
+  
+  # Batch size
+  batch_size: 64
+  
+  # Optimizer defaults
+  optimizer:
+    type: "AdamW"
+    weight_decay: 1.0e-4
+    betas: [0.9, 0.999]
+    eps: 1.0e-8
+    
+  # Gradient clipping
+  grad_clip: 1.0
+  
+  # Learning rate scheduler
+  scheduler:
+    type: "cosine"
+    warmup_epochs: 5
+    warmup_method: "linear"
+    
+  # Early stopping
+  early_stopping:
+    patience: 10
+    min_delta: 1.0e-6
+    mode: "min"
+    
+  # Checkpointing
+  checkpoint:
+    save_dir: "outputs/checkpoints"
+    save_best_only: true
+    monitor: "val_loss"
+    mode: "min"
+    save_last: true
+    
+# Phase 1: JEPA Pretraining
+phase1:
+  name: "JEPA Pretraining"
+  trainable_modules:
+    - "encoder"
+    - "predictor"
+  frozen_modules: []
+  
+  # Loss weights
+  loss_weights:
+    pred: 1.0
+    var: 1.0
+    cov: 0.01
+    
+  # Optimizer
+  optimizer:
+    lr: 3.0e-4
+    
+  # Scheduler
+  scheduler:
+    type: "cosine"
+    warmup_epochs: 5
+    
+  # Training
+  epochs: 100
+  batch_size: 64
+  
+  # EMA
+  ema_decay: 0.999
+  
+  # Collapse prevention
+  collapse_method: "vicreg"
+  
+# Phase 2: Expert Training
+phase2:
+  name: "Expert Training with HEM"
+  trainable_modules:
+    - "experts"
+  frozen_modules:
+    - "encoder"
+    
+  # Hard Example Mining
+  hem:
+    enabled: true
+    percentile: 0.25      # Top 25% hardest examples
+    warmup_epochs: 5      # Skip HEM in first 5 epochs
+    huber_delta: 1.0
+    
+  # Class balancing
+  class_balance:
+    enabled: true
+    method: "effective_num"
+    beta: 0.99
+    
+  # Optimizer
+  optimizer:
+    lr: 1.0e-3
+    
+  # Training
+  epochs: 100
+  batch_size: 64
+  
+# Phase 3: Router Training
+phase3:
+  name: "Router Training"
+  trainable_modules:
+    - "router"
+  frozen_modules:
+    - "encoder"
+    - "experts"
+    
+  # Gumbel-Softmax annealing
+  gumbel:
+    tau_init: 1.0
+    tau_final: 0.1
+    anneal_epochs: 50
+    
+  # Load balancing
+  load_balance_lambda: 0.01
+  
+  # Focal loss
+  focal_gamma: 2.0
+  
+  # Optimizer
+  optimizer:
+    lr: 5.0e-4
+    
+  # Training
+  epochs: 100
+  batch_size: 64
+  
+# Phase 4: Threshold Calibration
+phase4:
+  name: "Threshold Calibration"
+  trainable_modules: []
+  frozen_modules:
+    - "encoder"
+    - "experts"
+    - "router"
+    - "scorer"
+    
+  # Weight optimization
+  weight_optimization:
+    enabled: true
+    method: "grid_search"
+    metric: "range_f1"
+    
+  # Threshold search
+  threshold_search:
+    method: "percentile"
+    percentiles: [90, 95, 97.5, 99]
+    
+  # EWMA calibration
+  ewma:
+    alpha: 0.1
+    z_score: 3.0
+    
+  # Use validation set only
+  use_validation_only: true
+  
+# Logging
+logging:
+  level: "INFO"
+  log_dir: "outputs/logs"
+  tensorboard: true
+  wandb: false
+  
+  # Log frequency
+  log_every_n_steps: 10
+  val_every_n_epochs: 1
+  
+# Reproducibility
+reproducibility:
+  deterministic: true
+  benchmark: false  # Set to true for speed, false for reproducibility
