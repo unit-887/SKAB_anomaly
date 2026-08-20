@@ -1,0 +1,144 @@
+# Model Configuration for HMA-JEPA-MoS
+# =====================================
+
+model:
+  name: "HMA-JEPA-MoS"
+  
+  # Input dimensions
+  input_channels: 8      # F = 8 sensor channels
+  window_size: 64        # T = 64 timesteps
+  
+  # Latent dimensions
+  latent_dim: 64         # d = 64
+  latent_seq_len: 16     # L = 16 (after downsampling 64→32→16)
+  
+  # JEPA split
+  jepa:
+    context_len: 12      # Z_c = Z[:, :12, :]
+    target_len: 4        # Z_t = Z[:, 12:, :]
+    
+# CHARM-JEPA Encoder
+encoder:
+  type: "CHARM-JEPA"
+  hidden_dim: 64
+  num_layers: 4
+  kernel_size: 3
+  padding: "same"
+  group_norm_groups: 8
+  activation: "gelu"
+  
+  # Downsampling with strided convolutions (NOT MaxPool)
+  downsample_strides: [2, 2]  # 64→32→16
+  
+  # Channel attention
+  channel_attention: true
+  channel_embed_dim: 32
+  
+  # Positional encoding
+  positional_encoding: "sinusoidal"
+  
+# JEPA Predictor
+predictor:
+  type: "MLP"
+  hidden_dims: [256, 256]
+  activation: "gelu"
+  dropout: 0.1
+  
+# EMA Target Encoder
+ema:
+  decay: 0.999
+  update_interval: 1  # Update every step
+  
+# Collapse prevention
+collapse_prevention:
+  method: "vicreg"  # Options: "vicreg", "barlow_twins"
+  vicreg:
+    lambda_var: 1.0
+    lambda_cov: 0.01
+    gamma: 1.0       # Variance threshold
+    epsilon: 1.0e-4
+  barlow_twins:
+    lambda_off: 0.01
+    
+# Mixture of Specialists (MoS)
+experts:
+  num_experts: 6       # K = 6
+  top_k: 2             # Number of active experts during inference
+  
+  # Expert architecture (CNN-LSTM)
+  cnn_hidden: 128
+  cnn_kernel: 3
+  lstm_hidden: 128
+  lstm_layers: 2
+  lstm_dropout: 0.2
+  
+  # Output heads
+  output_dim: 256      # 4 × 64 (target_len × latent_dim)
+  
+  # Log variance clamping
+  logvar_min: -5.0
+  logvar_max: 5.0
+  
+  # Expert categories
+  categories:
+    0: "normal"
+    1: "valve1_hydraulic"
+    2: "valve2_closure"
+    3: "cavitation_other"
+    4: "vibration_imbalance"
+    5: "unknown_rejection"
+    
+# Hierarchical Memory Router
+router:
+  # Bidirectional GRU
+  gru_hidden: 128
+  gru_layers: 1
+  gru_dropout: 0.0
+  
+  # Macro classification head
+  macro_classes: 4     # M = 4 macro classes
+  macro_hidden: 128
+  
+  # Expert routing head
+  expert_hidden: 128
+  
+  # Uncertainty head
+  uncertainty_hidden: 16
+  
+  # Gumbel-Softmax
+  gumbel:
+    tau_init: 1.0
+    tau_final: 0.1
+    anneal_epochs: 50
+    
+  # Load balancing
+  load_balance_lambda: 0.01
+  
+  # Focal loss
+  focal_gamma: 2.0
+  focal_alpha: null    # Computed from class frequencies
+  
+# Anomaly Scorer
+scorer:
+  # 6 score components weights (calibrated in Phase 4)
+  weights:
+    beta1: 1.0   # Normal expert NLL
+    beta2: 1.0   # Known fault evidence (R)
+    beta3: 1.0   # Router fault probability
+    beta4: 1.0   # Evidential uncertainty
+    beta5: 1.0   # Mahalanobis distance
+    beta6: 1.0   # Transition surprise
+  
+  # EWMA dynamic thresholding
+  ewma:
+    alpha: 0.1
+    z_score: 3.0
+    
+  # Hysteresis filtering
+  hysteresis:
+    trigger_consecutive: 3   # m = 3
+    clear_consecutive: 5     # n = 5
+    
+# Number of experts and macro classes
+num_experts: 6
+num_macro_classes: 4

@@ -1,0 +1,176 @@
+# Evaluation Configuration
+# ========================
+
+evaluation:
+  # Metrics to compute
+  metrics:
+    point_wise:
+      - "precision"
+      - "recall"
+      - "f1"
+      - "auroc"
+      - "auprc"
+      - "far"       # False Alarm Rate = FP/(FP+TN)
+      - "mar"       # Missed Alarm Rate = FN/(FN+TP)
+      - "balanced_accuracy"
+      
+    event_level:
+      - "range_f1"
+      - "detection_delay_mean"
+      - "detection_delay_median"
+      - "detection_delay_p90"
+      - "detection_delay_p95"
+      
+    nab:
+      - "nab_standard"
+      - "nab_low_fp"
+      - "nab_low_fn"
+      
+  # Range-based F1 parameters
+  range_f1:
+    # Point-Adjust tolerance
+    tolerance_factor: 0.1  # 10% of anomaly length
+    # Secondary point adjustment
+    use_point_adjust: true
+    
+  # Detection delay
+  detection_delay:
+    max_delay: 100  # Maximum delay to consider (timesteps)
+    
+  # NAB scoring
+  nab:
+    standard:
+      tp_reward: 1.0
+      fp_penalty: 1.0
+      fn_penalty: 1.0
+      threshold: 0.5
+    low_fp:
+      tp_reward: 1.0
+      fp_penalty: 2.0
+      fn_penalty: 1.0
+      threshold: 0.5
+    low_fn:
+      tp_reward: 1.0
+      fp_penalty: 1.0
+      fn_penalty: 2.0
+      threshold: 0.5
+      
+  # Bootstrap confidence intervals
+  bootstrap:
+    enabled: true
+    n_iterations: 1000
+    confidence_level: 0.95
+    seed: 42
+    
+  # Industrial metrics
+  industrial:
+    # False alarms per hour
+    far_per_hour: true
+    # Mean time between false alarms
+    mtbfa: true
+    # Detection rate within T timesteps
+    detection_rates: [10, 20, 50, 100]
+    
+# Baselines for comparison
+baselines:
+  isolation_forest:
+    n_estimators: 100
+    contamination: 0.1
+    max_samples: "auto"
+    random_state: 42
+    
+  ewma:
+    span: 10
+    threshold_multiplier: 3.0
+    
+  autoencoder:
+    latent_dim: 32
+    hidden_dims: [64, 32, 32, 64]
+    activation: "relu"
+    epochs: 50
+    batch_size: 64
+    lr: 1.0e-3
+    
+  cnn_lstm_classifier:
+    cnn_hidden: 64
+    lstm_hidden: 128
+    lstm_layers: 2
+    focal_gamma: 2.0
+    epochs: 50
+    batch_size: 64
+    lr: 1.0e-3
+    
+# Ablation studies
+ablations:
+  # Remove components one by one
+  no_jepa:
+    description: "Without JEPA pretraining"
+    skip_phase1: true
+    
+  no_hem:
+    description: "Without Hard Example Mining"
+    hem_enabled: false
+    
+  no_router:
+    description: "Without hierarchical router (uniform expert weights)"
+    uniform_experts: true
+    
+  no_uncertainty:
+    description: "Without evidential uncertainty"
+    skip_uncertainty: true
+    
+  no_mahalanobis:
+    description: "Without Mahalanobis distance in scorer"
+    skip_mahalanobis: true
+    
+  no_transition:
+    description: "Without transition surprise"
+    skip_transition: true
+    
+  single_expert:
+    description: "Single expert (no MoS)"
+    num_experts: 1
+    
+  global_zscore:
+    description: "Global z-score instead of per-file MAD"
+    normalization: "global_zscore"
+    
+  row_splits:
+    description: "Row-level splits instead of file-level"
+    split_level: "row"
+    
+# Zero-day evaluation
+zero_day:
+  enabled: true
+  # Hold out these fault types from training
+  held_out_faults:
+    - "other"  # Hold out 'other' folder anomalies
+  
+  # Evaluate uncertainty-based detection
+  evaluate_uncertainty: true
+  
+# Reporting
+reporting:
+  # Output formats
+  formats:
+    - "json"
+    - "csv"
+    - "latex_table"
+    
+  # Figures to generate
+  figures:
+    - "confusion_matrix"
+    - "roc_curve"
+    - "pr_curve"
+    - "detection_delay_histogram"
+    - "range_f1_comparison"
+    - "nab_score_bars"
+    - "expert_routing_heatmap"
+    - "uncertainty_calibration"
+    
+  # Save predictions
+  save_predictions: true
+  save_latents: true
+  
+# Output directory
+output_dir: "outputs/evaluation"
